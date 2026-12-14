@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Belajarin – Study Tracker SNBT</title>
+<meta name="claude:search" content="Study tracker untuk persiapan UTBK SNBT berbahasa Indonesia santai. Isinya countdown hari H, streak harian dengan streak freeze, XP dan level, timer belajar, to-do list, serta input skor tryout yang otomatis bikin tugas review. Tampilan mobile-first dengan kartu kaca transparan di atas foto latar yang bisa diganti.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--mint:#9fe8d0;--sun:#ffd166;--ink:#fff;--mute:rgba(255,255,255,.68);--line:rgba(255,255,255,.22);--glass:rgba(255,255,255,.12);
+ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:#14213d}
+#bg{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center}
+body::after{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(8,14,32,.35),rgba(8,14,32,.6))}
+.app{max-width:480px;margin:0 auto;padding:18px 16px 104px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+h2{font-size:18px;margin-bottom:10px}
+.glass{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px}
+.hero{border-radius:30px;padding:22px 20px}
+.big{font:800 76px/0.95 "Bricolage Grotesque",sans-serif;letter-spacing:-.04em}
+.mute{color:var(--mute);font-size:13px}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.chip{border-radius:18px;padding:12px;text-align:left}
+.chip b{display:block;font:700 22px "Bricolage Grotesque",sans-serif}
+.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.16);position:relative;margin:6px 0 10px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--mint)}
+.bar b{position:absolute;top:-3px;width:2px;height:14px;background:#fff;border-radius:2px}
+input,select{width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:#fff;font:inherit;margin:4px 0 10px}
+input::placeholder{color:rgba(255,255,255,.45)}
+label{font-size:13px;color:var(--mute)}
+button{font:600 15px "Plus Jakarta Sans",sans-serif;color:#0d1b2a;background:var(--mint);border:0;border-radius:14px;padding:12px 16px;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid var(--line)}
+button.x{padding:6px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.full{width:100%}
+.timer{font:800 56px/1 "Bricolage Grotesque",sans-serif;text-align:center;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.todo{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.todo:first-of-type{border-top:0}
+.todo input{width:22px;height:22px;margin:0;accent-color:#9fe8d0}
+.todo span{flex:1}.todo.done span{text-decoration:line-through;color:var(--mute)}
+.tag{font-size:11px;padding:2px 8px;border-radius:9px;background:rgba(255,209,102,.2);color:var(--sun);margin-left:6px}
+.grid7{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))}
+nav div{display:flex;width:100%;max-width:456px;padding:6px;gap:2px;border-radius:24px;background:rgba(15,25,50,.45);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line)}
+nav button{flex:1;background:none;color:var(--mute);padding:8px 2px;font-size:11px;border-radius:18px}
+nav button.on{background:rgba(255,255,255,.18);color:#fff}
+nav button span{display:block;font-size:20px;line-height:1.2}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-140%);transition:transform .3s;background:rgba(15,25,50,.85);border:1px solid var(--line);padding:10px 16px;border-radius:16px;z-index:9;font-weight:600;max-width:90vw;text-align:center}
+#toast.show{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+textarea{width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:#fff;font:inherit;margin:4px 0 10px;min-height:64px}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:8px}
+.cal{aspect-ratio:1;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.cal.today{outline:2px solid var(--sun)}.cal.fz{border-style:dashed}
+.mback{position:fixed;inset:0;background:rgba(5,10,25,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:20}
+.msheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;z-index:21;border-radius:26px 26px 0 0;margin:0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:rgba(20,30,60,.72);max-height:88vh;overflow:auto}
+</style>
+</head>
+<body>
+<div id="bg"></div>
+<div class="app"><div id="view"></div></div>
+<nav><div id="nav"></div></nav>
+<div id="modal"></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   ARSITEKTUR (ringkas)
+   1. CONFIG   : konstanta subtes & aturan XP
+   2. UTIL     : helper tanggal & format
+   3. STORE    : adapter penyimpanan (sekarang localStorage;
+                 ganti isi load/save untuk Firebase/Supabase)
+   4. STATE    : bentuk data tunggal (S)
+   5. LOGIC    : XP, level, streak, freeze, skor (tanpa DOM)
+   6. ACTIONS  : tindakan user -> ubah state -> commit()
+   7. VIEWS    : fungsi render per tab (string HTML)
+   8. EVENTS   : delegasi klik & submit
+   ========================================================= */
+
+/* 1. CONFIG */
+const SUBTES=[['PU','Penalaran Umum'],['PPU','Pengetahuan & Pemahaman Umum'],['PBM','Pemahaman Bacaan & Menulis'],['LBI','Literasi B. Indonesia'],['LBE','Literasi B. Inggris'],['PK','Pengetahuan Kuantitatif'],['PM','Penalaran Matematika']];
+const XP={todo:10,tryout:50,goal:30,per10min:5};
+const FREEZE_PER_MONTH=2;
+
+/* 2. UTIL */
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dkey=(d=new Date())=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const addDays=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return dkey(d)};
+const diffDays=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtMin=m=>m>=60?`${Math.floor(m/60)} jam ${m%60} mnt`:`${m} mnt`;
+const avg=a=>a.length?Math.round(a.reduce((x,y)=>x+y,0)/a.length):null;
+
+/* 3. STORE — ganti isi dua fungsi ini kalau mau Firebase/Supabase.
+   Contoh Supabase: load = select dari tabel "profiles" (kolom jsonb "data"),
+   save = upsert baris yang sama. Bentuk data S tetap sama. */
+const Store={
+  key:'belajarin-v1',
+  load(){try{return JSON.parse(localStorage.getItem(this.key))}catch(e){return null}},
+  save(s){try{localStorage.setItem(this.key,JSON.stringify(s))}catch(e){}},
+  bg(){try{return localStorage.getItem(this.key+'-bg')}catch(e){return null}},
+  saveBg(v){try{v?localStorage.setItem(this.key+'-bg',v):localStorage.removeItem(this.key+'-bg')}catch(e){toast('Foto kegedean, coba yang lebih kecil ya')}}
+};
+
+/* 4. STATE */
+function defaults(){
+  const targets={};SUBTES.forEach(([c])=>targets[c]=700);
+  return{v:1,name:'',examDate:addDays(dkey(),120),dailyGoalMin:120,targets,
+    logs:[],      // {id,date,min,sub,note}
+    todos:[],     // {id,text,done,doneDate,src:'manual'|'tryout',sub,score}
+    tryouts:[],   // {id,date,name,scores:{PU:..}}
+    xp:[],        // {key,a,why,date}  -> total XP = jumlah semua a
+    freezes:[],   // tanggal bolong yang ditutup freeze
+    timer:{run:false,start:0,acc:0},lastSub:'PU',
+    goal:{main:'',mode:'auto',manual:null}}; // mode proyeksi: auto | manual
+}
+let S=Object.assign(defaults(),Store.load()||{});
+let tab='home',modal=false,pending=null; // pending = backup yang nunggu konfirmasi
+
+/* 5. LOGIC */
+const totalXP=()=>S.xp.reduce((a,e)=>a+e.a,0);
+const levelOf=x=>Math.floor(Math.sqrt(x/100))+1;
+const levelFloor=l=>100*(l-1)*(l-1);
+
+function award(key,a,why){
+  if(S.xp.some(e=>e.key===key))return;
+  const before=levelOf(totalXP());
+  S.xp.push({key,a,why,date:dkey()});
+  const after=levelOf(totalXP());
+  toast(after>before?`Naik ke Level ${after}! 🎉`:`+${a} XP · ${why}`);
+}
+const revoke=key=>{S.xp=S.xp.filter(e=>e.key!==key)};
+
+function activeDays(){
+  const s=new Set();
+  S.logs.forEach(l=>s.add(l.date));
+  S.tryouts.forEach(t=>s.add(t.date));
+  S.todos.forEach(t=>t.doneDate&&s.add(t.doneDate));
+  return s;
+}
+const freezeLeft=(month=dkey().slice(0,7))=>FREEZE_PER_MONTH-S.freezes.filter(d=>d.slice(0,7)===month).length;
+
+/* Kalau kemarin-kemarin bolong dan kuota cukup, otomatis ditutup freeze. */
+function settleFreezes(){
+  const act=activeDays(),t=dkey();
+  S.freezes=S.freezes.filter(d=>!act.has(d)); // hari yang ternyata terisi (misal log YPT susulan) nggak perlu freeze
+  const past=[...act].filter(d=>d<t).sort();
+  if(!past.length)return;
+  const gap=[];
+  for(let d=addDays(past[past.length-1],1);d<t;d=addDays(d,1))
+    if(!act.has(d)&&!S.freezes.includes(d))gap.push(d);
+  const need={};gap.forEach(d=>need[d.slice(0,7)]=(need[d.slice(0,7)]||0)+1); // jatah dihitung per bulan tanggal bolong
+  if(gap.length&&Object.entries(need).every(([m,n])=>n<=freezeLeft(m)))S.freezes.push(...gap);
+}
+function streak(){
+  const act=activeDays();let n=0,d=dkey();
+  if(!act.has(d))d=addDays(d,-1);          // hari ini belum belajar = belum putus
+  while(act.has(d)||S.freezes.includes(d)){if(act.has(d))n++;d=addDays(d,-1)}
+  return n;
+}
+const minutesOn=d=>S.logs.filter(l=>l.date===d).reduce((a,l)=>a+l.min,0);
+const tryAvg=t=>avg(Object.values(t.scores).filter(v=>v!=null));
+function scoreSummary(){
+  const ts=[...S.tryouts].sort((a,b)=>a.date.localeCompare(b.date));
+  const last=ts[ts.length-1];
+  const auto=ts.length?avg(ts.slice(-3).map(tryAvg).filter(v=>v!=null)):null;
+  return{last,now:last?tryAvg(last):null,auto,
+    proj:S.goal.mode==='manual'&&S.goal.manual!=null?S.goal.manual:auto,
+    target:avg(Object.values(S.targets))};
+}
+
+/* 6. ACTIONS */
+function commit(){settleFreezes();Store.save(S);render()}
+function addLog(min,sub,note){
+  const id=uid();
+  S.logs.push({id,date:dkey(),min,sub,note:note||''});
+  S.lastSub=sub;
+  const per=Math.floor(min/10)*XP.per10min;
+  if(per>0)award('log:'+id,per,`belajar ${fmtMin(min)}`);
+  if(minutesOn(dkey())>=S.dailyGoalMin)award('goal:'+dkey(),XP.goal,'target harian beres');
+  commit();
+}
+/* --- Log dari YPT --- */
+function parseDur(s){
+  let m=s.match(/(\d+)\s*:\s*(\d+)/);if(m)return +m[1]*60+ +m[2];
+  const h=s.match(/(\d+(?:[.,]\d+)?)\s*(?:jam|j|hr|h)/i),mm=s.match(/(\d+)\s*(?:menit|mnt|min|m)/i);
+  if(h||mm)return Math.round((h?parseFloat(h[1].replace(',','.'))*60:0)+(mm?+mm[1]:0));
+  m=s.match(/\d+/);return m?+m[0]:0;
+}
+/* "PU 1:30, PM 45m, total 3j" -> {out:{PU:90,PM:45}, total:180} */
+function parseYpt(text){
+  const out={},codes=SUBTES.map(s=>s[0]);let total=0;
+  // koma desimal ("1,5 jam") jadi titik dulu, biar nggak dianggap pemisah
+  text.replace(/(\d),(\d+)(?=\s*(?:jam|j|hr|h)(?![a-z]))/gi,'$1.$2').split(/[\n,;]+/).forEach(seg=>{
+    const m=seg.match(/^\s*([A-Za-z][A-Za-z &.]*?)\s*[:=\-]?\s*(\d.*)$/);if(!m)return;
+    const lab=m[1].trim(),min=parseDur(m[2]);if(!min)return;
+    if(/^total$/i.test(lab)){total+=min;return}
+    const hit=codes.find(c=>c===lab.toUpperCase())||(lab.length>2?(SUBTES.find(([c,n])=>n.toLowerCase().includes(lab.toLowerCase()))||[])[0]:null)||'Lainnya';
+    out[hit]=(out[hit]||0)+min;
+  });
+  return{out,total};
+}
+function addYpt(date,parts,total){
+  const sum=Object.values(parts).reduce((a,b)=>a+b,0);
+  if(total>sum)parts.Lainnya=(parts.Lainnya||0)+total-sum;
+  const all=Object.entries(parts).filter(([,m])=>m>0),mins=all.reduce((a,[,m])=>a+m,0);
+  if(!mins){toast('Belum ada durasi yang kebaca. Cek lagi isiannya ya');return}
+  const sid=uid();
+  all.forEach(([sub,min])=>S.logs.push({id:uid(),sid,date,min,sub,note:'dari YPT',src:'ypt'}));
+  const xp=Math.floor(mins/10)*XP.per10min; // aturan sama kayak log biasa, dihitung per sesi
+  if(xp>0)award('ypt:'+sid,xp,`YPT ${fmtMin(mins)}`);
+  if(minutesOn(date)>=S.dailyGoalMin)award('goal:'+date,XP.goal,'target harian beres');
+  commit();
+}
+function toggleTodo(id){
+  const t=S.todos.find(x=>x.id===id);if(!t)return;
+  t.done=!t.done;
+  if(t.done){t.doneDate=dkey();award('todo:'+id,XP.todo,'tugas selesai')}
+  else{t.doneDate=null;revoke('todo:'+id)}
+  commit();
+}
+/* Tugas yang udah beres cuma disembunyikan, biar XP & streak-nya nggak ikut hilang */
+function delTodo(id){
+  const t=S.todos.find(x=>x.id===id);if(!t)return;
+  if(t.done)t.hidden=true;else S.todos=S.todos.filter(x=>x!==t);
+  commit();
+}
+function addTryout(name,date,scores){
+  const id=uid();
+  S.tryouts.push({id,date,name,scores});
+  award('try:'+id,XP.tryout,'tryout masuk');
+  // Evaluasi otomatis: satu item review per subtes, yang paling lemah di atas
+  SUBTES.map(([c])=>c)
+    .sort((a,b)=>(scores[a]??9999)-(scores[b]??9999))
+    .forEach(c=>S.todos.push({id:uid(),text:`Review kesalahan ${c} · ${name}`,done:false,doneDate:null,src:'tryout',sub:c,score:scores[c]}));
+  commit();
+}
+const timerMs=()=>S.timer.acc+(S.timer.run?Date.now()-S.timer.start:0);
+
+/* --- Backup --- */
+// Di halaman publish claude.ai, unduhan harus lewat kemampuan "downloads"; di luar itu pakai link biasa
+const dlReady=window.claude&&window.claude.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+async function exportData(){
+  const filename=`belajarin-backup-${dkey()}.json`,data=JSON.stringify(S,null,2),dl=await dlReady;
+  if(dl){
+    try{await dl.save({filename,data});toast('Backup tersimpan 👍')}
+    catch(e){toast(e.code==='declined'?'Ekspor dibatalin':'Gagal ekspor, coba lagi ya')}
+    return;
+  }
+  const u=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const a=document.createElement('a');a.href=u;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);
+  toast('Backup diunduh 👍');
+}
+/* Balikin null kalau file-nya bukan backup Belajarin yang utuh */
+function parseBackup(text){
+  try{
+    const d=JSON.parse(text);
+    const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+    const str=x=>typeof x==='string',num=x=>Number.isFinite(x),opt=(x,f)=>x==null||f(x);
+    const day=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x),id=x=>str(x)&&/^\w+$/.test(x);
+    const sub=x=>x==='Lainnya'||SUBTES.some(([c])=>c===x);
+    const list=(k,ok)=>Array.isArray(d[k])&&d[k].every(x=>obj(x)&&ok(x));
+    if(!obj(d)||d.v!==1)return null;
+    if(!list('logs',l=>id(l.id)&&day(l.date)&&num(l.min)&&sub(l.sub)&&opt(l.note,str)))return null;
+    if(!list('todos',t=>id(t.id)&&str(t.text)&&opt(t.doneDate,day)&&opt(t.score,num)))return null;
+    if(!list('tryouts',t=>day(t.date)&&str(t.name)&&obj(t.scores)&&Object.values(t.scores).every(v=>opt(v,num))))return null;
+    if(!list('xp',e=>str(e.key)&&num(e.a)))return null;
+    if(!Array.isArray(d.freezes)||!d.freezes.every(day))return null;
+    if(!day(d.examDate)||!num(d.dailyGoalMin)||d.dailyGoalMin<=0||!str(d.name))return null;
+    if(!obj(d.targets)||!Object.values(d.targets).every(num)||!obj(d.goal)||!str(d.goal.main)||!opt(d.goal.manual,num))return null;
+    const base=defaults(),o=Object.assign(defaults(),d);
+    ['targets','timer','goal'].forEach(k=>o[k]=Object.assign(base[k],d[k]));
+    if(!sub(o.lastSub))o.lastSub='PU';
+    return o;
+  }catch(e){return null}
+}
+
+/* 7. VIEWS */
+const bar=(v,max,tick)=>`<div class="bar"><i style="width:${Math.min(100,v/max*100)}%"></i>${tick!=null?`<b style="left:${Math.min(100,tick/max*100)}%"></b>`:''}</div>`;
+
+function vHome(){
+  const days=diffDays(dkey(),S.examDate),x=totalXP(),l=levelOf(x),lo=levelFloor(l),hi=levelFloor(l+1);
+  const st=streak(),act=activeDays().has(dkey()),m=minutesOn(dkey());
+  const open=S.todos.filter(t=>!t.done).length,sc=scoreSummary();
+  return`
+  <div class="glass hero">
+    <div class="mute">Halo${S.name?', '+esc(S.name):''}! Hari H tinggal</div>
+    <div class="big">${days>0?days:days===0?'Hari ini':'Lewat'}</div>
+    <div class="mute">${days>0?'hari lagi. Pelan-pelan, tapi konsisten.':days===0?'Semangat, kamu udah siap!':'Atur tanggal ujian di tab Atur ya.'}</div>
+  </div>
+  <div class="row">
+    <div class="glass chip"><span class="mute">Streak</span><b>🔥 ${st} hari</b><span class="mute">Freeze sisa ${Math.max(0,freezeLeft())}/${FREEZE_PER_MONTH}</span></div>
+    <div class="glass chip"><span class="mute">Level ${l}</span><b>${x} XP</b>${bar(x-lo,hi-lo)}</div>
+  </div>
+  <div class="glass">
+    <h2>Hari ini</h2>
+    <div class="mute">Belajar ${fmtMin(m)} dari target ${fmtMin(S.dailyGoalMin)}</div>
+    ${bar(m,S.dailyGoalMin)}
+    <div class="mute">${open} tugas masih nunggu · ${act?'Streak hari ini aman ✅':'Belum ada aktivitas. Satu sesi aja cukup buat jaga streak.'}</div>
+  </div>
+  <div class="glass">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h2 style="margin:0">Target kamu</h2><button class="ghost x" data-a="mopen">Atur</button></div>
+    ${goalBlock(sc)}
+    ${sc.now==null?`<div class="mute">Belum ada tryout. Masukin skor pertamamu di tab Tryout, nanti proyeksinya muncul di sini.</div>`:`
+    <div class="mute" style="margin:10px 0 6px">Tryout terakhir: ${sc.now}. Ini rinciannya per subtes:</div>
+    ${SUBTES.map(([c])=>{const v=sc.last.scores[c];return v==null?'':`<div class="mute">${c} · ${v} / target ${S.targets[c]}</div>${bar(v,1000,S.targets[c])}`}).join('')}`}
+  </div>`;
+}
+
+function subOpts(sel){return SUBTES.map(([c,n])=>`<option value="${c}" ${c===sel?'selected':''}>${c} · ${n}</option>`).join('')+`<option value="Lainnya" ${sel==='Lainnya'?'selected':''}>Lainnya</option>`}
+
+function vRekap(){
+  const t=dkey(),act=activeDays();let cells='';
+  for(let i=27;i>=0;i--){
+    const d=addDays(t,-i),m=minutesOn(d),fr=S.freezes.includes(d);
+    const a=m?(.3+.6*Math.min(1,m/S.dailyGoalMin)):act.has(d)?.2:0;
+    cells+=`<div class="cal${d===t?' today':''}${fr?' fz':''}" style="background:rgba(159,232,208,${a})" title="${d}: ${fmtMin(m)}">${+d.slice(8)}</div>`;
+  }
+  const from=addDays(t,-6),by={};
+  S.logs.filter(l=>l.date>=from).forEach(l=>by[l.sub]=(by[l.sub]||0)+l.min);
+  const tot=Object.values(by).reduce((a,b)=>a+b,0),rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
+  return`<div class="glass"><h2>Kalender belajar</h2><div class="calg">${cells}</div><div class="mute">28 hari terakhir. Makin terang, makin lama belajarnya. Garis putus-putus = ditutup freeze.</div></div>
+  <div class="glass"><h2>Porsi belajar 7 hari</h2>${tot?rows.map(([s,m])=>`<div class="mute">${s} · ${fmtMin(m)} (${Math.round(m/tot*100)}%)</div>${bar(m,tot)}`).join(''):`<div class="mute">Belum ada data minggu ini.</div>`}</div>`;
+}
+function goalBlock(sc){
+  const g=S.goal,p=sc.proj,gap=p==null?null:p-sc.target,big="display:block;font:700 26px 'Bricolage Grotesque'";
+  return`${g.main?`<div style="font:700 17px 'Bricolage Grotesque'">🎯 ${esc(g.main)}</div>`:`<div class="mute">Belum ada target utama. Tap Atur buat isi kampus atau jurusan impianmu.</div>`}
+  <div class="row" style="margin:10px 0 4px"><div><span class="mute">Target skor</span><b style="${big}">${sc.target}</b></div>
+  <div><span class="mute">Proyeksi ${g.mode==='manual'?'(manual)':'(otomatis)'}</span><b style="${big}">${p??'–'}</b></div></div>
+  ${p==null?`<div class="mute">Proyeksi muncul setelah tryout pertama, atau atur manual lewat tombol Atur.</div>`:bar(p,sc.target||1)+`<div class="mute">${gap>=0?`Udah lewat target ${gap} poin 🎉`:`Kurang ${-gap} poin lagi (${Math.round(p/(sc.target||1)*100)}% menuju target)`}</div>`}`;
+}
+function vModal(){
+  const g=S.goal,sc=scoreSummary();
+  return`<div class="mback" data-a="mclose"></div><form class="glass msheet" data-f="goal"><h2>Atur target</h2>
+  <label>Target utama (kampus / jurusan)</label><input name="main" value="${esc(g.main)}" placeholder="Misal: Teknik Informatika UI">
+  <label>Target skor (rata-rata semua subtes)</label><input name="target" type="number" min="0" max="1000" value="${sc.target}" required>
+  <label>Proyeksi skor dihitung</label><select name="mode"><option value="auto" ${g.mode==='auto'?'selected':''}>Otomatis dari riwayat tryout</option><option value="manual" ${g.mode==='manual'?'selected':''}>Aku atur sendiri</option></select>
+  <label>Proyeksi manual (dipakai kalau pilih manual)</label><input name="manual" type="number" min="0" max="1000" value="${g.manual??''}" placeholder="${sc.auto??'650'}">
+  <div class="row"><button type="button" class="ghost" data-a="mclose">Batal</button><button>Simpan</button></div></form>`;
+}
+function vStudy(){
+  const recent=[...S.logs].reverse().slice(0,8);
+  return`
+  <div class="glass">
+    <h2>Timer belajar</h2>
+    <div class="timer" id="tm">00:00:00</div>
+    <label>Lagi belajar apa?</label><select id="tsub">${subOpts(S.lastSub)}</select>
+    <div class="row">
+      ${S.timer.run?`<button class="ghost" data-a="tpause">Jeda</button>`:`<button data-a="tstart">${S.timer.acc?'Lanjut':'Mulai'}</button>`}
+      <button class="ghost" data-a="tstop">Selesai & simpan</button>
+    </div>
+  </div>
+  <form class="glass" data-f="log">
+    <h2>Lupa nyalain timer?</h2>
+    <label>Berapa menit</label><input name="min" type="number" min="1" max="720" required placeholder="45">
+    <label>Mapel</label><select name="sub">${subOpts(S.lastSub)}</select>
+    <label>Catatan (opsional)</label><input name="note" placeholder="Misal: latihan fungsi eksponen">
+    <button class="full">Catat sesi</button>
+  </form>
+  <form class="glass" data-f="ypt"><h2>Log dari YPT</h2>
+    <div class="mute" style="margin-bottom:8px">Pindahin waktu belajar dari Yeolpumta. Isi total aja, rincian per subtes, atau tempel catatan ringkas. Semuanya digabung.</div>
+    <label>Tanggal</label><input name="date" type="date" value="${dkey()}" max="${dkey()}" required>
+    <label>Total durasi YPT (menit, opsional)</label><input name="total" type="number" min="0" max="1440" placeholder="180">
+    <label>Rincian per subtes (menit)</label>
+    <div class="grid7">${SUBTES.map(([c])=>`<div><label>${c}</label><input name="y_${c}" type="number" min="0" max="720" placeholder="0"></div>`).join('')}</div>
+    <label>Atau tempel catatan ringkas</label><textarea name="paste" placeholder="PU 1:30, PM 45m, LBI 1j 10m"></textarea>
+    <div class="mute" style="margin-bottom:10px">Sisa dari total yang belum dirinci masuk ke Lainnya.</div>
+    <button class="full">Masukin ke log</button>
+  </form>
+  ${vRekap()}
+  <div class="glass"><h2>Sesi terakhir</h2>
+    ${recent.length?recent.map(l=>`<div class="todo"><span>${l.sub} · ${fmtMin(l.min)}${l.src==='ypt'?'<span class="tag">YPT</span>':''}<div class="mute">${l.date}${l.note?' · '+esc(l.note):''}</div></span></div>`).join(''):`<div class="mute">Belum ada sesi. Yuk mulai timer pertamamu.</div>`}
+  </div>`;
+}
+
+function todoRow(t){return`<div class="todo ${t.done?'done':''}"><input type="checkbox" data-a="toggle" data-id="${t.id}" ${t.done?'checked':''} aria-label="Selesai"><span>${esc(t.text)}${t.src==='tryout'?`<span class="tag">${t.score!=null?t.score:'review'}</span>`:''}</span><button class="ghost x" data-a="deltodo" data-id="${t.id}" aria-label="Hapus">✕</button></div>`}
+function vTodo(){
+  const open=S.todos.filter(t=>!t.done),done=S.todos.filter(t=>t.done&&!t.hidden).slice(-10).reverse();
+  return`
+  <form class="glass" data-f="todo"><h2>Tugas baru</h2>
+    <div class="row"><input name="text" required placeholder="Misal: kerjain 20 soal PK" style="flex:3"><button style="flex:1">Tambah</button></div>
+  </form>
+  <div class="glass"><h2>Belum selesai (${open.length})</h2>${open.length?open.map(todoRow).join(''):`<div class="mute">Kosong! Mantap, atau tambah tugas baru di atas.</div>`}</div>
+  ${done.length?`<div class="glass"><h2>Udah beres</h2>${done.map(todoRow).join('')}</div>`:''}`;
+}
+
+function vTryout(){
+  const list=[...S.tryouts].reverse();
+  return`
+  <form class="glass" data-f="tryout"><h2>Input tryout</h2>
+    <label>Nama tryout</label><input name="name" required placeholder="TO Nasional #1">
+    <label>Tanggal</label><input name="date" type="date" value="${dkey()}" required>
+    <div class="grid7">${SUBTES.map(([c,n])=>`<div><label>${c}</label><input name="${c}" type="number" min="0" max="1000" placeholder="0–1000" aria-label="${n}"></div>`).join('')}</div>
+    <div class="mute" style="margin-bottom:10px">Subtes yang belum dikerjain boleh dikosongin. Item review untuk ketujuh subtes tetap otomatis masuk To-Do.</div>
+    <button class="full">Simpan & buat tugas review</button>
+  </form>
+  <div class="glass"><h2>Riwayat</h2>${list.length?list.map(t=>`<div class="todo"><span>${esc(t.name)}<div class="mute">${t.date} · rata-rata ${tryAvg(t)??'-'}</div></span></div>`).join(''):`<div class="mute">Belum ada riwayat.</div>`}</div>`;
+}
+
+function impBox(){
+  const n=k=>pending[k].length;
+  return`<div class="glass"><div style="margin-bottom:10px">File kebaca: <b>${n('logs')}</b> sesi, <b>${n('todos')}</b> tugas, <b>${n('tryouts')}</b> tryout. Data yang sekarang bakal ketimpa.</div>
+  <div class="row"><button class="ghost" data-a="impno">Batal</button><button data-a="impyes">Timpa data</button></div></div>`;
+}
+function vSettings(){
+  return`
+  <form class="glass" data-f="settings"><h2>Atur</h2>
+    <label>Nama panggilan</label><input name="name" value="${esc(S.name)}" placeholder="Siapa nih?">
+    <label>Tanggal hari H</label><input name="examDate" type="date" value="${S.examDate}" required>
+    <label>Target belajar per hari (menit)</label><input name="goal" type="number" min="10" value="${S.dailyGoalMin}">
+    <label>Target skor per subtes</label>
+    <div class="grid7">${SUBTES.map(([c])=>`<div><label>${c}</label><input name="t_${c}" type="number" min="0" max="1000" value="${S.targets[c]}"></div>`).join('')}</div>
+    <button class="full">Simpan</button>
+  </form>
+  <div class="glass"><h2>Foto latar</h2>
+    <div class="mute" style="margin-bottom:8px">Pilih foto favoritmu (pemandangan, kampus impian, dll).</div>
+    <input type="file" accept="image/*" id="bgfile">
+    <button class="ghost full" data-a="bgreset">Balikin ke latar bawaan</button>
+  </div>
+  <div class="glass"><h2>Data</h2>
+    <div class="mute" style="margin-bottom:8px">Simpan cadangan sesekali, soalnya data cuma ada di browser ini. Foto latar nggak ikut.</div>
+    <button class="full" data-a="export" style="margin-bottom:10px">Ekspor Backup (.json)</button>
+    <button class="ghost full" data-a="imppick" style="margin-bottom:10px">Impor Backup (.json)</button>
+    <input type="file" accept=".json,application/json" id="impfile" hidden>
+    ${pending?impBox():''}
+    <button class="ghost full" data-a="wipe">Hapus semua data</button>
+  </div>`;
+}
+
+const TABS=[['home','🏠','Beranda',vHome],['study','⏱️','Belajar',vStudy],['todo','✅','To-Do',vTodo],['tryout','📝','Tryout',vTryout],['set','⚙️','Atur',vSettings]];
+function render(){
+  $('#view').innerHTML=TABS.find(t=>t[0]===tab)[3]();
+  $('#modal').innerHTML=modal?vModal():'';
+  $('#nav').innerHTML=TABS.map(([k,i,n])=>`<button class="${k===tab?'on':''}" data-a="tab" data-v="${k}"><span>${i}</span>${n}</button>`).join('');
+  tick();
+}
+function tick(){
+  const el=$('#tm');if(!el)return;
+  const s=Math.floor(timerMs()/1000),p=n=>String(n).padStart(2,'0');
+  el.textContent=`${p(Math.floor(s/3600))}:${p(Math.floor(s%3600/60))}:${p(s%60)}`;
+}
+setInterval(tick,1000);
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* 8. EVENTS */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='tab'){tab=b.dataset.v;render();window.scrollTo(0,0)}
+  else if(a==='tstart'){S.timer.run=true;S.timer.start=Date.now();commit()}
+  else if(a==='tpause'){S.timer.acc+=Date.now()-S.timer.start;S.timer.run=false;commit()}
+  else if(a==='tstop'){
+    const min=Math.round(timerMs()/6e4),sub=$('#tsub').value;
+    if(min<1){toast('Belum sampai 1 menit nih, lanjut dulu ya');return}
+    S.timer={run:false,start:0,acc:0};addLog(min,sub,'');
+  }
+  else if(a==='mopen'){modal=true;render()}
+  else if(a==='mclose'){modal=false;render()}
+  else if(a==='toggle')toggleTodo(id);
+  else if(a==='deltodo')delTodo(id);
+  else if(a==='export')exportData();
+  else if(a==='imppick')$('#impfile').click();
+  else if(a==='impno'){pending=null;armed={};render()}
+  else if(a==='impyes'&&confirmTwice('impor')){S=pending;pending=null;commit();toast('Backup dipulihkan ✅')}
+  else if(a==='bgreset'){Store.saveBg(null);applyBg()}
+  else if(a==='wipe'&&confirmTwice('wipe')){S=defaults();Store.save(S);Store.saveBg(null);applyBg();render()}
+});
+let armed={};
+function confirmTwice(k){ // alert/confirm nggak jalan di halaman publish, jadi tap dua kali
+  if(Date.now()-(armed[k]||0)<4000){armed={};return true}
+  armed={[k]:Date.now()};toast('Yakin? Tap sekali lagi dalam 4 detik');return false;
+}
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-f]');if(!f)return;
+  e.preventDefault();const d=Object.fromEntries(new FormData(f));
+  if(f.dataset.f==='log')addLog(+d.min,d.sub,d.note);
+  else if(f.dataset.f==='todo'){S.todos.push({id:uid(),text:d.text.trim(),done:false,doneDate:null,src:'manual'});commit()}
+  else if(f.dataset.f==='tryout'){
+    const sc={};SUBTES.forEach(([c])=>sc[c]=d[c]===''?null:Math.min(1000,+d[c]));
+    addTryout(d.name.trim(),d.date,sc);tab='todo';render();
+  }
+  else if(f.dataset.f==='goal'){
+    if(d.mode==='manual'&&d.manual===''){toast('Isi angka proyeksi manualnya dulu ya');return}
+    S.goal.main=d.main.trim();S.goal.mode=d.mode;
+    S.goal.manual=d.manual===''?null:Math.min(1000,+d.manual);
+    const t=Math.min(1000,+d.target);
+    if(t!==scoreSummary().target)SUBTES.forEach(([c])=>S.targets[c]=t);
+    modal=false;commit();toast('Target diperbarui 🎯');
+  }
+  else if(f.dataset.f==='ypt'){
+    const p=parseYpt(d.paste||''),parts={};
+    Object.entries(p.out).forEach(([k,v])=>parts[k]=v);
+    SUBTES.forEach(([c])=>{if(+d['y_'+c])parts[c]=(parts[c]||0)+ +d['y_'+c]});
+    addYpt(d.date,parts,+d.total||p.total); // kolom total diutamakan
+  }
+  else if(f.dataset.f==='settings'){
+    S.name=d.name.trim();S.examDate=d.examDate;S.dailyGoalMin=+d.goal||120;
+    SUBTES.forEach(([c])=>S.targets[c]=+d['t_'+c]||0);
+    commit();toast('Tersimpan 👍');
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='tsub'){S.lastSub=e.target.value;Store.save(S);return}
+  if(e.target.id==='impfile'&&e.target.files[0]){
+    const inp=e.target,fr=new FileReader();
+    fr.onload=()=>{const d=parseBackup(fr.result);inp.value='';
+      pending=d;armed={};render();
+      if(!d)toast('File-nya rusak atau bukan backup Belajarin 😅')};
+    fr.onerror=()=>{inp.value='';toast('Gagal baca file-nya, coba lagi ya')};
+    fr.readAsText(inp.files[0]);return;
+  }
+  if(e.target.id!=='bgfile'||!e.target.files[0])return;
+  const img=new Image(),r=new FileReader();
+  r.onload=()=>{img.onload=()=>{ // kecilkan dulu biar muat di storage
+    const k=Math.min(1,1280/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    Store.saveBg(c.toDataURL('image/jpeg',.72));applyBg();toast('Latar diganti ✨');
+  };img.src=r.result};
+  r.readAsDataURL(e.target.files[0]);
+});
+
+/* Latar bawaan: pemandangan senja dibuat dari SVG (ganti dengan fotomu di tab Atur) */
+function defaultBg(){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101a3a"/><stop offset=".45" stop-color="#2f5d8a"/><stop offset=".72" stop-color="#7fc4c4"/><stop offset="1" stop-color="#d9f0e4"/></linearGradient></defs><rect width="800" height="1400" fill="url(#s)"/><circle cx="560" cy="830" r="70" fill="#fff6d8" opacity=".9"/><path d="M0 980 L170 800 L300 930 L470 740 L650 920 L800 840 V1400 H0Z" fill="#33577a" opacity=".8"/><path d="M0 1080 L140 940 L280 1050 L460 900 L620 1040 L800 960 V1400 H0Z" fill="#1f3f5c"/><path d="M0 1200 L120 1100 L260 1190 L420 1080 L600 1200 L800 1120 V1400 H0Z" fill="#12283d"/></svg>`;
+  return'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+}
+function applyBg(){const p=Store.bg();$('#bg').style.backgroundImage=p?`url(${p})`:defaultBg()}
+
+applyBg();settleFreezes();Store.save(S);render();
+</script>
+</body>
+</html>
